@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Topic {
+  id           String    @id @default(cuid())
+  claim        String
+  category     String
+  aiStance     String
+  framing      String?
+  briefing     Json?
+  scheduledFor DateTime? @unique
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  games        Game[]
+}
+
+model Game {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  topicId         String
+  userStance      String
+  status          String    @default("in_progress")
+  persuasionScore Int       @default(50)
+  finalScore      Int?
+  outcome         String?
+  verdict         String?
+  shareSummary    String?
+  playerId        String?
+  modelName       String?
+  modelVersion    String?
+  topic           Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  turns           Turn[]
+  createdAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  @@index([topicId])
+  @@index([playerId])
+}
+
+model Turn {
+  id              String   @id @default(cuid())
+  gameId          String
+  turnNumber      Int
+  userArgument    String
+  aiRebuttal      String
+  persuasionDelta Int
+  persuasionAfter Int
+  feedback        Json
+  createdAt       DateTime @default(now())
+  game            Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, turnNumber])
+  @@index([gameId])
+}
